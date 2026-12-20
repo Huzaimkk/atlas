@@ -63,7 +63,10 @@ const GAP_TYPE_DEFAULTS = {
   contact: { time_estimate: 'days — highest leverage per hour spent', cost_estimate: 'free' },
 }
 const REQUIREMENT_GAP_TYPE = { lor: 'endorsement', gre: 'credential', language_test: 'credential', aptitude_test: 'credential' }
-const LATE_WINDOW_TITLES = new Set(['MATS (ML Alignment & Theory Scholars) — Winter 2027, late window'])
+// Mirror of lib/diagnostic-engine.ts: title → last day the late route is open.
+// The MATS Winter 2027 entry had no end date and stayed open forever; removed.
+const LATE_WINDOWS = new Map([])
+const lateWindowOpen = (title, today) => { const until = LATE_WINDOWS.get(title); return !!until && today <= until }
 
 function evalMechanicalCheck(check, facts) {
   if (!check) return null
@@ -89,7 +92,7 @@ function diagnoseOne(opp, facts) {
   }
   const status = computeStatus(opp, facts.today)
   if (status === 'expired' || status === 'paused') {
-    if (LATE_WINDOW_TITLES.has(opp.title)) return { type: 'LATE_WINDOW', reason: "Late applications accepted — see the programme's own late-application route.", fit_score: null, gaps: [], verification_required: false }
+    if (lateWindowOpen(opp.title, facts.today)) return { type: 'LATE_WINDOW', reason: "Late applications accepted — see the programme's own late-application route.", fit_score: null, gaps: [], verification_required: false }
     return { type: 'EXPIRED', fit_score: null, gaps: [], verification_required: false }
   }
   if (status === 'not_yet_open') return { type: 'NOT_YET_OPEN', fit_score: fitScore(opp.field_tags, facts.fingerprintKeywords), gaps: [], verification_required: false }

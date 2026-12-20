@@ -123,7 +123,18 @@ function diffClosedGaps(
 // Schema doesn't (yet) carry a "late applications accepted" flag on
 // opportunities — narrow, documented special case rather than a generic
 // mechanism. Follow-up: opportunities.late_applications_accepted.
-const LATE_WINDOW_TITLES = new Set(['MATS (ML Alignment & Theory Scholars) — Winter 2027, late window'])
+//
+// Title → the last day the late route is known to accept applications. A
+// late window with no recorded end stayed LATE_WINDOW forever: the MATS
+// Winter 2027 row still read as open on 20 Dec 2026, three months after its
+// 6 Sep deadline and with the cohort about to start. No end date was ever
+// recorded for it, so it is removed rather than given an invented one, and
+// now shows EXPIRED. An entry needs a sourced end date.
+const LATE_WINDOWS = new Map<string, string>([])
+const lateWindowOpen = (title: string, today: string) => {
+  const until = LATE_WINDOWS.get(title)
+  return !!until && today <= until
+}
 
 export interface ProfileFacts {
   citizenship: string
@@ -242,7 +253,7 @@ export function diagnoseOne(opp: Opportunity, facts: ProfileFacts): DiagnosisRes
   const status = computeStatus(opp, facts.today)
 
   if (status === 'expired' || status === 'paused') {
-    if (LATE_WINDOW_TITLES.has(opp.title)) {
+    if (lateWindowOpen(opp.title, facts.today)) {
       return { type: 'LATE_WINDOW', reason: 'Late applications accepted — see the programme\'s own late-application route.', fit_score: null, gaps: [], verification_required: false }
     }
     return { type: 'EXPIRED', fit_score: null, gaps: [], verification_required: false }
